@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="fr" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nuage de Mots X (Twitter) — Propulsé par FxTwitter</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts : Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- WordCloud2.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/wordcloud2.js/1.2.2/wordcloud2.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Personnalisation des curseurs (sliders) pour mode clair et mode sombre */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 0.5rem;
+      border-radius: 9999px;
+      background: #e2e8f0;
+    }
+    html.dark input[type="range"]::-webkit-slider-runnable-track {
+      background: #334155;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -4px;
+      background-color: #0f172a;
+      height: 1rem;
+      width: 1rem;
+      border-radius: 9999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    html.dark input[type="range"]::-webkit-slider-thumb {
+      background-color: #3b82f6;
+      border-color: #0f172a;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background-color: #2563eb;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 0.5rem;
+      border-radius: 9999px;
+      background: #e2e8f0;
+    }
+    html.dark input[type="range"]::-moz-range-track {
+      background: #334155;
+    }
+    input[type="range"]::-moz-range-thumb {
+      background-color: #0f172a;
+      height: 1rem;
+      width: 1rem;
+      border-radius: 9999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    html.dark input[type="range"]::-moz-range-thumb {
+      background-color: #3b82f6;
+      border-color: #0f172a;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- En-tête -->
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-20 transition-colors duration-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 dark:bg-blue-600 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">Nuage de Mots X</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Analyse lexicale directe via FxTwitter</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-800/60">
+          <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+          100 % côté navigateur
+        </span>
+
+        <!-- Bascule globale Mode Clair / Mode Sombre -->
+        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700" role="group" aria-label="Thème de l'application">
+          <button
+            type="button"
+            id="theme-light-btn"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition flex items-center gap-1.5"
+            title="Mode clair"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+            <span>Clair</span>
+          </button>
+          <button
+            type="button"
+            id="theme-dark-btn"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-1.5"
+            title="Mode sombre"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+            </svg>
+            <span>Sombre</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenu Principal -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- Colonne Gauche : Paramètres et Contrôles -->
+      <aside class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 space-y-6 transition-colors duration-200">
+        <form id="search-form" class="space-y-5">
+          <!-- Pseudo X / Twitter -->
+          <div>
+            <label for="handle-input" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+              Compte X (Twitter)
+            </label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-medium pointer-events-none">@</span>
+              <input
+                type="text"
+                id="handle-input"
+                placeholder="pseudo ou lien x.com/..."
+                required
+                autocomplete="off"
+                spellcheck="false"
+                class="w-full pl-8 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 transition"
+              >
+            </div>
+          </div>
+
+          <!-- Slider 1 : Nombre de tweets à analyser (50 à 500, pas de 50, défaut 150) -->
+          <div class="pt-1">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="tweet-count-slider" class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                Tweets à analyser
+              </label>
+              <span id="tweet-count-val" class="px-2.5 py-0.5 text-xs font-bold bg-slate-900 dark:bg-slate-700 text-white rounded-lg">
+                150
+              </span>
+            </div>
+            <input
+              type="range"
+              id="tweet-count-slider"
+              min="50"
+              max="500"
+              step="50"
+              value="150"
+              class="w-full"
+            >
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+              <span>50 (rapide)</span>
+              <span>250</span>
+              <span>500 (profond)</span>
+            </div>
+          </div>
+
+          <!-- Slider 2 : Nombre de mots dans le nuage (20 à 150, pas de 5, défaut 60) -->
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="word-count-slider" class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                Mots affichés dans le nuage
+              </label>
+              <span id="word-count-val" class="px-2.5 py-0.5 text-xs font-bold bg-blue-600 text-white rounded-lg">
+                60
+              </span>
+            </div>
+            <input
+              type="range"
+              id="word-count-slider"
+              min="20"
+              max="150"
+              step="5"
+              value="60"
+              class="w-full"
+            >
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+              <span>20 mots</span>
+              <span>85</span>
+              <span>150 mots</span>
+            </div>
+          </div>
+
+          <!-- Options de filtrage -->
+          <div class="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Filtres de contenu</span>
+
+            <label class="flex items-center gap-3 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                id="opt-replies"
+                class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 bg-white dark:bg-slate-800"
+              >
+              <span class="text-sm text-slate-700 dark:text-slate-300">Inclure les réponses aux autres</span>
+            </label>
+
+            <label class="flex items-center gap-3 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                id="opt-exclude-rt"
+                checked
+                class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 bg-white dark:bg-slate-800"
+              >
+              <span class="text-sm text-slate-700 dark:text-slate-300">Exclure les retweets (reposts)</span>
+            </label>
+          </div>
+
+          <!-- Mots supplémentaires à ignorer -->
+          <div class="pt-1">
+            <label for="custom-stopwords" class="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
+              Mots personnalisés à exclure
+            </label>
+            <input
+              type="text"
+              id="custom-stopwords"
+              placeholder="ex: thread, vidéo, lien, merci..."
+              class="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white dark:focus:bg-slate-800 transition"
+            >
+            <p class="text-[11px] text-slate-400 mt-1">Séparés par des virgules. Mise à jour en temps réel.</p>
+          </div>
+
+          <!-- Bouton d'action principal -->
+          <button
+            type="submit"
+            id="submit-btn"
+            class="w-full py-3 px-4 bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+            </svg>
+            <span>Lancer</span>
+          </button>
+        </form>
+
+        <!-- Barre de progression & Statut en temps réel -->
+        <div id="status-box" class="hidden pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <div class="flex items-center justify-between text-xs font-medium">
+            <span id="status-text" class="text-slate-600 dark:text-slate-300 truncate pr-2">Initialisation...</span>
+            <span id="status-percent" class="text-slate-900 dark:text-white font-bold">0%</span>
+          </div>
+          <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+            <div id="progress-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Boîte d'alerte / erreur -->
+        <div id="error-box" class="hidden p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs leading-relaxed"></div>
+      </aside>
+
+      <!-- Colonne Droite : Profil, Nuage de mots & Top mots -->
+      <section class="lg:col-span-8 space-y-6">
+
+        <!-- Carte du profil analysé (masquée avant le premier chargement) -->
+        <div id="profile-card" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors duration-200">
+          <div class="flex items-center gap-4">
+            <img
+              id="profile-avatar"
+              src="https://placehold.co/96x96/e2e8f0/475569?text=X"
+              onerror="this.onerror=null;this.src='https://placehold.co/96x96/e2e8f0/475569?text=X';"
+              alt="Avatar"
+              class="w-14 h-14 rounded-full object-cover border-2 border-slate-100 dark:border-slate-700 shadow-sm bg-slate-100 dark:bg-slate-800"
+            >
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="profile-name" class="text-base font-bold text-slate-900 dark:text-white">Nom du compte</h2>
+                <a id="profile-link" href="#" target="_blank" rel="noopener" class="text-xs text-blue-600 dark:text-blue-400 hover:underline font-medium">@pseudo</a>
+              </div>
+              <p id="profile-stats" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">0 tweets analysés · 0 mots retenus</p>
+            </div>
+          </div>
+
+          <!-- Bouton Exporter en PNG -->
+          <div class="flex items-center gap-2 self-end sm:self-center">
+            <button
+              type="button"
+              id="download-btn"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              <span>Exporter en PNG</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Zone du Canvas Nuage de Mots -->
+        <div id="canvas-card" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden relative transition-colors duration-200">
+          <!-- Info-bulle au survol d'un mot -->
+          <div
+            id="word-tooltip"
+            class="hidden pointer-events-none absolute z-10 px-3 py-1.5 rounded-lg bg-slate-900/95 dark:bg-slate-800/95 text-white text-xs font-medium shadow-lg border border-slate-700/50 backdrop-blur-sm transform -translate-x-1/2 -translate-y-full"
+          ></div>
+
+          <!-- État initial vide (Placeholder) -->
+          <div id="empty-state" class="py-24 px-6 text-center max-w-md mx-auto">
+            <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-4">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/>
+              </svg>
+            </div>
+            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Prêt à explorer un vocabulaire</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+              Saisissez un pseudo X (Twitter) à gauche et cliquez sur <strong>Lancer</strong> pour visualiser les mots les plus utilisés.
+            </p>
+          </div>
+
+          <!-- Conteneur responsive du Canvas -->
+          <div id="canvas-wrapper" class="hidden w-full aspect-[16/10] min-h-[360px] relative">
+            <canvas id="wordcloud-canvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- Top 15 mots fréquents -->
+        <div id="top-words-card" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 transition-colors duration-200">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">Top 15 mots fréquents</h3>
+            <span class="text-xs text-slate-400">Cliquez sur un mot pour l'exclure</span>
+          </div>
+          <div id="top-words-list" class="flex flex-wrap gap-2"></div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Pied de page -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-5 mt-12 transition-colors duration-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <p>Données publiques récupérées via <a href="https://github.com/FixTweet/FxTwitter" target="_blank" rel="noopener" class="text-slate-600 dark:text-slate-300 hover:underline font-medium">FxTwitter API</a>.</p>
+      <p>Traitement lexical local · Cache sessionStorage actif.</p>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. CONSTANTES ET DICTIONNAIRES DE STOPWORDS (FRANÇAIS & ANGLAIS)
+      // =========================================================================
+      const FX_API = 'https://api.fxtwitter.com';
+      const CACHE_PREFIX = 'fx_wc_v1:';
+      const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes en sessionStorage
+
+      // Dictionnaire complet des mots vides (stopwords) en français et en anglais
+      const BASE_STOPWORDS = new Set([
+        // Pronoms, articles, déterminants français
+        'je', 'tu', 'il', 'elle', 'on', 'nous', 'vous', 'ils', 'elles', 'me', 'te', 'se', 'moi', 'toi', 'lui', 'leur', 'leurs',
+        'le', 'la', 'les', 'un', 'une', 'des', 'de', 'du', 'au', 'aux', 'ce', 'cet', 'cette', 'ces', 'ça', 'ca', 'cela', 'ceci',
+        'mon', 'ton', 'son', 'ma', 'ta', 'sa', 'mes', 'tes', 'ses', 'notre', 'votre', 'nos', 'vos',
+        'quel', 'quelle', 'quels', 'quelles', 'chaque', 'tout', 'tous', 'toute', 'toutes', 'autre', 'autres', 'même', 'mêmes', 'tel', 'telle', 'tels', 'telles',
+        // Conjonctions, prépositions, adverbes courants français
+        'et', 'ou', 'où', 'mais', 'donc', 'or', 'ni', 'car', 'que', 'qui', 'quoi', 'dont',
+        'dans', 'sur', 'sous', 'pour', 'par', 'avec', 'sans', 'chez', 'vers', 'entre', 'jusque', 'jusqu', 'contre', 'selon', 'depuis', 'pendant', 'avant', 'après', 'apres',
+        'ne', 'pas', 'plus', 'jamais', 'rien', 'aucun', 'aucune', 'personne', 'guère',
+        'bien', 'mal', 'très', 'tres', 'trop', 'peu', 'beaucoup', 'assez', 'moins', 'autant', 'aussi', 'encore', 'déjà', 'deja', 'toujours', 'souvent', 'parfois',
+        'comme', 'quand', 'comment', 'pourquoi', 'si', 'oui', 'non', 'alors', 'ainsi', 'enfin', 'ensuite', 'puis', 'voilà', 'voila', 'ici', 'là',
+        'aujourd', 'hui', 'demain', 'hier', 'maintenant', 'fois', 'ans', 'jour', 'jours', 'temps', 'chose', 'choses', 'gens', 'monde', 'cas', 'part', 'coup',
+        // Verbes auxiliaires et formes très fréquentes en français
+        'être', 'etre', 'suis', 'es', 'est', 'sommes', 'êtes', 'etes', 'sont', 'étais', 'etais', 'était', 'etait', 'étions', 'étiez', 'étaient', 'etaient', 'été', 'ete', 'sera', 'seront', 'serait',
+        'avoir', 'ai', 'as', 'avons', 'avez', 'ont', 'avais', 'avait', 'avions', 'aviez', 'avaient', 'aura', 'auront', 'aurait',
+        'faire', 'fais', 'fait', 'faisons', 'faites', 'font', 'faisait', 'ferai', 'fera',
+        'dire', 'dis', 'dit', 'disons', 'dites', 'disent',
+        'aller', 'vais', 'vas', 'allons', 'allez', 'vont', 'allait', 'ira',
+        'pouvoir', 'peux', 'peut', 'pouvons', 'pouvez', 'peuvent', 'pouvait', 'pourrait',
+        'vouloir', 'veux', 'veut', 'voulons', 'voulez', 'veulent', 'voulait', 'voudrais',
+        'devoir', 'dois', 'doit', 'devons', 'devez', 'doivent', 'falloir', 'faut', 'fallait',
+        'savoir', 'sais', 'sait', 'savons', 'savez', 'savent', 'voir', 'vois', 'voit', 'venir', 'viens', 'vient', 'prendre', 'prend', 'pris', 'mettre', 'mis', 'met',
+        'via', 'etc',
+        // Stopwords anglais
+        'the', 'and', 'to', 'of', 'in', 'is', 'it', 'you', 'that', 'he', 'was', 'for', 'on', 'are', 'with', 'as', 'his', 'they',
+        'be', 'at', 'one', 'have', 'this', 'from', 'or', 'had', 'by', 'not', 'word', 'but', 'what', 'some', 'we', 'can', 'out', 'other', 'were',
+        'all', 'there', 'when', 'up', 'use', 'your', 'how', 'said', 'an', 'each', 'she', 'which', 'do', 'their', 'time', 'if', 'will', 'way',
+        'about', 'many', 'then', 'them', 'write', 'would', 'like', 'so', 'these', 'her', 'long', 'make', 'thing', 'see', 'him', 'two', 'has',
+        'look', 'more', 'day', 'could', 'go', 'come', 'did', 'number', 'sound', 'no', 'most', 'people', 'my', 'over', 'know', 'water', 'than',
+        'call', 'first', 'who', 'may', 'down', 'side', 'been', 'now', 'find', 'any', 'new', 'work', 'part', 'take', 'get', 'place', 'made',
+        'live', 'where', 'after', 'back', 'little', 'only', 'round', 'man', 'year', 'came', 'show', 'every', 'good', 'me', 'give', 'our', 'under',
+        'very', 'through', 'just', 'form', 'much', 'great', 'think', 'say', 'help', 'low', 'line', 'before', 'turn', 'cause', 'same', 'mean',
+        'differ', 'move', 'right', 'boy', 'old', 'too', 'does', 'tell', 'sentence', 'set', 'three', 'want', 'air', 'well', 'also', 'play',
+        'small', 'end', 'put', 'home', 'read', 'hand', 'port', 'large', 'spell', 'add', 'even', 'land', 'here', 'must', 'big', 'high', 'such',
+        'follow', 'act', 'why', 'ask', 'men', 'change', 'went', 'light', 'kind', 'off', 'need', 'house', 'picture', 'try', 'us', 'again',
+        'animal', 'point', 'mother', 'world', 'near', 'build', 'self', 'earth', 'father', 'im', 'ive', 'dont', 'cant', 'wont', 'isnt', 'arent',
+        'wasnt', 'werent', 'havent', 'hasnt', 'hadnt', 'doesnt', 'didnt', 'wouldnt', 'couldnt', 'shouldnt', 'youre', 'theyre', 'weve', 'its', 'amp'
+      ]);
+
+      // Palettes contrastées (violet, bleu, cyan, émeraude, ambre, rose) adaptées au thème
+      const PALETTES = {
+        light: ['#7c3aed', '#2563eb', '#0891b2', '#059669', '#d97706', '#e11d48', '#4f46e5', '#0284c7', '#0d9488', '#db2777'],
+        dark: ['#a78bfa', '#60a5fa', '#22d3ee', '#34d399', '#fbbf24', '#fb7185', '#818cf8', '#38bdf8', '#2dd4bf', '#f472b6']
+      };
+
+      // =========================================================================
+      // 2. ÉTAT DE L'APPLICATION, CACHE ET RÉFÉRENCES DOM
+      // =========================================================================
+      const memoryCache = new Map();
+
+      const state = {
+        user: null,
+        rawTweets: [],       // Tweets bruts conservés pour recalcul instantané
+        wordFrequencies: [], // [['mot', count], ...]
+        totalRetainedWords: 0,
+        theme: 'light',      // 'light' | 'dark'
+        isFetching: false,
+      };
+
+      const $ = id => document.getElementById(id);
+      const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+      const ui = {
+        form: $('search-form'),
+        handleInput: $('handle-input'),
+        tweetSlider: $('tweet-count-slider'),
+        tweetVal: $('tweet-count-val'),
+        wordSlider: $('word-count-slider'),
+        wordVal: $('word-count-val'),
+        optReplies: $('opt-replies'),
+        optExcludeRt: $('opt-exclude-rt'),
+        customStopwords: $('custom-stopwords'),
+        submitBtn: $('submit-btn'),
+        statusBox: $('status-box'),
+        statusText: $('status-text'),
+        statusPercent: $('status-percent'),
+        progressBar: $('progress-bar'),
+        errorBox: $('error-box'),
+        profileCard: $('profile-card'),
+        profileAvatar: $('profile-avatar'),
+        profileName: $('profile-name'),
+        profileLink: $('profile-link'),
+        profileStats: $('profile-stats'),
+        themeLightBtn: $('theme-light-btn'),
+        themeDarkBtn: $('theme-dark-btn'),
+        downloadBtn: $('download-btn'),
+        canvasCard: $('canvas-card'),
+        emptyState: $('empty-state'),
+        canvasWrapper: $('canvas-wrapper'),
+        canvas: $('wordcloud-canvas'),
+        tooltip: $('word-tooltip'),
+        topWordsCard: $('top-words-card'),
+        topWordsList: $('top-words-list'),
+      };
+
+      // Gestion du cache mémoire + sessionStorage
+      function getCachedResult(key) {
+        if (memoryCache.has(key)) {
+          const entry = memoryCache.get(key);
+          if (Date.now() - entry.timestamp < CACHE_TTL_MS) return entry.data;
+          memoryCache.delete(key);
+        }
+        try {
+          const raw = sessionStorage.getItem(CACHE_PREFIX + key);
+          if (!raw) return null;
+          const entry = JSON.parse(raw);
+          if (Date.now() - entry.timestamp < CACHE_TTL_MS) {
+            memoryCache.set(key, entry);
+            return entry.data;
+          }
+          sessionStorage.removeItem(CACHE_PREFIX + key);
+        } catch {}
+        return null;
+      }
+
+      function setCachedResult(key, data) {
+        const entry = { timestamp: Date.now(), data };
+        memoryCache.set(key, entry);
+        try {
+          sessionStorage.setItem(CACHE_PREFIX + key, JSON.stringify(entry));
+        } catch {}
+      }
+
+      // =========================================================================
+      // 3. GESTION DES INTERACTIONS UI (SLIDERS, THÈME CLAIR/SOMBRE, ERREURS)
+      // =========================================================================
+      ui.tweetSlider.addEventListener('input', () => {
+        ui.tweetVal.textContent = ui.tweetSlider.value;
+      });
+
+      // Recalcul et redessin instantané lorsque le slider de mots ou les exclusions changent
+      ui.wordSlider.addEventListener('input', () => {
+        ui.wordVal.textContent = ui.wordSlider.value;
+        if (state.rawTweets.length > 0) {
+          recomputeAndRender();
+        }
+      });
+
+      ui.customStopwords.addEventListener('input', () => {
+        if (state.rawTweets.length > 0) {
+          recomputeAndRender();
+        }
+      });
+
+      function setProgress(percent, text) {
+        ui.statusBox.classList.remove('hidden');
+        const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+        ui.progressBar.style.width = `${clamped}%`;
+        ui.statusPercent.textContent = `${clamped}%`;
+        if (text) ui.statusText.textContent = text;
+      }
+
+      function showError(message) {
+        ui.errorBox.textContent = message;
+        ui.errorBox.classList.remove('hidden');
+      }
+
+      function clearError() {
+        ui.errorBox.textContent = '';
+        ui.errorBox.classList.add('hidden');
+      }
+
+      function setTheme(newTheme) {
+        state.theme = newTheme;
+        const root = document.documentElement;
+        if (newTheme === 'dark') {
+          root.classList.add('dark');
+          ui.themeDarkBtn.classList.add('bg-slate-700', 'text-white', 'shadow-sm');
+          ui.themeDarkBtn.classList.remove('text-slate-600', 'dark:text-slate-300');
+          ui.themeLightBtn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+          ui.themeLightBtn.classList.add('text-slate-400');
+        } else {
+          root.classList.remove('dark');
+          ui.themeLightBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+          ui.themeLightBtn.classList.remove('text-slate-400');
+          ui.themeDarkBtn.classList.remove('bg-slate-700', 'text-white', 'shadow-sm');
+          ui.themeDarkBtn.classList.add('text-slate-600', 'dark:text-slate-300');
+        }
+        if (state.wordFrequencies.length > 0) {
+          drawWordCloud();
+        }
+      }
+
+      ui.themeLightBtn.addEventListener('click', () => setTheme('light'));
+      ui.themeDarkBtn.addEventListener('click', () => setTheme('dark'));
+
+      // =========================================================================
+      // 4. MOTEUR DE COLLECTE FXTWITTER V2 AVEC GESTION HTTP 429 (RETRY-AFTER)
+      // =========================================================================
+      async function fetchFx(path, params = {}) {
+        const queryString = new URLSearchParams(params).toString();
+        const url = `${FX_API}${path}${queryString ? '?' + queryString : ''}`;
+
+        for (let attempt = 0; attempt < 4; attempt++) {
+          let response;
+          try {
+            response = await fetch(url);
+          } catch {
+            throw new Error('Impossible de joindre FxTwitter. Vérifiez votre connexion internet.');
+          }
+
+          // Gestion dynamique de la limite de requêtes (HTTP 429)
+          if (response.status === 429) {
+            if (attempt >= 3) {
+              throw new Error('FxTwitter limite temporairement les requêtes (HTTP 429). Réessayez dans quelques minutes.');
+            }
+            const retryAfter = Number(response.headers.get('retry-after')) || (15 * (attempt + 1));
+            for (let s = retryAfter; s > 0; s--) {
+              ui.statusText.textContent = `Pause demandée par FxTwitter (HTTP 429), reprise dans ${s}s...`;
+              await wait(1000);
+            }
+            continue;
+          }
+
+          if (response.status === 204) return null;
+
+          let data = null;
+          try {
+            data = await response.json();
+          } catch {}
+
+          if (response.status >= 500 && !data) {
+            throw new Error('Les serveurs de FxTwitter rencontrent une erreur temporaire.');
+          }
+
+          if (data && typeof data === 'object') {
+            data._http = response.status;
+          }
+          return data;
+        }
+        return null;
+      }
+
+      // Nettoyage du pseudo saisi (@pseudo ou URL x.com / twitter.com)
+      function parseHandle(input) {
+        return input
+          .trim()
+          .replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i, '')
+          .replace(/^@/, '')
+          .split(/[/?#\s]/)[0];
+      }
+
+      // Étape 1 : Récupération du profil utilisateur
+      async function loadUserProfile(handle) {
+        setProgress(5, `Lecture du profil @${handle}...`);
+        const res = await fetchFx(`/2/profile/${encodeURIComponent(handle)}`);
+
+        if (!res || !res.user) {
+          if (res?.reason === 'suspended') {
+            throw new Error(`Le compte @${handle} est suspendu sur X.`);
+          }
+          throw new Error(`Compte @${handle} introuvable (ou FxTwitter momentanément bloqué par X).`);
+        }
+
+        if (res.user.protected) {
+          throw new Error(`Le compte @${handle} est privé : ses tweets ne sont pas publics.`);
+        }
+
+        return res.user;
+      }
+
+      // Étape 2 : Pagination des tweets via cursor.bottom
+      async function collectUserTweets(user, targetCount, includeReplies, excludeRetweets) {
+        const collected = [];
+        const seenIds = new Set();
+        const me = String(user.screen_name || '').toLowerCase();
+        const pathById = `/2/profile/id:${user.id}/statuses`;
+        const pathByName = `/2/profile/${encodeURIComponent(user.screen_name)}/statuses`;
+
+        let cursor = '';
+        let emptyPages = 0;
+        const maxPages = Math.ceil(targetCount / 25) + 8;
+
+        for (let page = 0; page < maxPages; page++) {
+          const progressPct = 10 + (85 * Math.min(1, collected.length / targetCount));
+          setProgress(progressPct, `Tweets lus : ${collected.length} / ${targetCount}...`);
+
+          const params = {
+            count: '100',
+            ...(includeReplies ? { with_replies: 'true' } : {}),
+            ...(cursor ? { cursor } : {}),
+          };
+
+          let json = await fetchFx(pathById, params);
+          if (!json || json.code !== 200 || !Array.isArray(json.results)) {
+            json = await fetchFx(pathByName, params);
+          }
+
+          if (!json || json.code !== 200 || !Array.isArray(json.results)) {
+            if (collected.length > 0) break;
+            throw new Error(`Impossible de récupérer les tweets de @${user.screen_name}.`);
+          }
+
+          const statuses = json.results.filter(item => item && item.type === 'status');
+          let addedThisPage = 0;
+
+          for (const s of statuses) {
+            if (!s.id || seenIds.has(s.id)) continue;
+            seenIds.add(s.id);
+
+            // Exclure les retweets si demandé
+            const isRetweet = Boolean(s.reposted_by) || String(s.author?.screen_name || '').toLowerCase() !== me;
+            if (excludeRetweets && isRetweet) continue;
+
+            // Exclure les réponses si non cochées
+            if (!includeReplies && s.replying_to) continue;
+
+            collected.push(s);
+            addedThisPage++;
+            if (collected.length >= targetCount) break;
+          }
+
+          if (collected.length >= targetCount) break;
+
+          const nextCursor = json.cursor?.bottom;
+          if (!nextCursor || nextCursor === cursor) {
+            break;
+          }
+
+          if (addedThisPage === 0 && statuses.length === 0) {
+            emptyPages++;
+            if (emptyPages >= 3) break;
+          } else {
+            emptyPages = 0;
+          }
+
+          cursor = nextCursor;
+          await wait(280);
+        }
+
+        return collected;
+      }
+
+      // =========================================================================
+      // 5. EXTRACTION PROPRE, FILTRAGE DES STOPWORDS (< 3 CARACTÈRES INCLUS)
+      // =========================================================================
+      function buildStopwordSet() {
+        const combined = new Set(BASE_STOPWORDS);
+        const customRaw = ui.customStopwords.value;
+        if (customRaw.trim()) {
+          customRaw
+            .split(',')
+            .map(w => w.trim().toLowerCase())
+            .filter(Boolean)
+            .forEach(w => combined.add(w));
+        }
+        return combined;
+      }
+
+      function extractCleanText(status) {
+        const raw = status.raw_text || {};
+        let text = String(raw.text ?? status.text ?? '');
+
+        // Retirer les mentions automatiques en début de réponse grâce à display_text_range
+        if (Array.isArray(raw.display_text_range) && raw.display_text_range.length === 2) {
+          const [start, end] = raw.display_text_range;
+          text = text.slice(start, end);
+        }
+
+        // Supprimer les URLs, mentions (@...), apostrophes et caractères spéciaux
+        text = text.replace(/https?:\/\/\S+/gi, ' ');
+        text = text.replace(/@[A-Za-z0-9_]{1,15}/g, ' ');
+        text = text.replace(/[’'`]/g, ' ');
+        text = text.replace(/[^a-zA-ZÀ-ÿœŒæÆ\s-]/g, ' ');
+        text = text.replace(/(^|\s)-+|-+(\s|$)/g, ' ');
+
+        return text.toLowerCase();
+      }
+
+      function computeWordFrequencies(tweets) {
+        const stopwords = buildStopwordSet();
+        const counts = new Map();
+        let totalRetained = 0;
+
+        for (const tweet of tweets) {
+          const clean = extractCleanText(tweet);
+          const tokens = clean.split(/\s+/);
+
+          for (const word of tokens) {
+            // Filtrer les mots de moins de 3 caractères et les stopwords
+            if (word.length < 3 || stopwords.has(word)) continue;
+            counts.set(word, (counts.get(word) || 0) + 1);
+            totalRetained++;
+          }
+        }
+
+        state.totalRetainedWords = totalRetained;
+        return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+      }
+
+      // =========================================================================
+      // 6. RENDU DU NUAGE DE MOTS (WORDCLOUD2.JS) & TOP 15 MOTS FRÉQUENTS
+      // =========================================================================
+      function drawWordCloud() {
+        const maxWords = Number(ui.wordSlider.value);
+        const topList = state.wordFrequencies.slice(0, maxWords);
+
+        if (topList.length === 0) {
+          showError('Aucun mot significatif trouvé après filtrage. Essayez d’augmenter le nombre de tweets ou d’inclure les réponses.');
+          return;
+        }
+
+        ui.emptyState.classList.add('hidden');
+        ui.canvasWrapper.classList.remove('hidden');
+
+        // Dimensionnement haute résolution du canvas
+        const rect = ui.canvasWrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.max(700, Math.round(rect.width * dpr));
+        const height = Math.max(440, Math.round(rect.height * dpr));
+        ui.canvas.width = width;
+        ui.canvas.height = height;
+
+        const maxFreq = topList[0][1];
+        const minFreq = topList[topList.length - 1][1];
+        const palette = PALETTES[state.theme];
+        const bgColor = state.theme === 'dark' ? '#0f172a' : '#ffffff';
+
+        const weightFactor = freq => {
+          const minSize = Math.round(width * 0.019);
+          const maxSize = Math.round(width * 0.115);
+          if (maxFreq === minFreq) return Math.round((minSize + maxSize) / 2);
+          const ratio = Math.pow((freq - minFreq) / (maxFreq - minFreq), 0.72);
+          return Math.round(minSize + ratio * (maxSize - minSize));
+        };
+
+        let colorIndex = 0;
+
+        WordCloud(ui.canvas, {
+          list: topList,
+          gridSize: Math.max(8, Math.round(width / 115)),
+          weightFactor,
+          fontFamily: 'Inter, system-ui, sans-serif',
+          fontWeight: weight => (weight > (maxFreq + minFreq) / 2 ? '800' : '600'),
+          color: () => {
+            const c = palette[colorIndex % palette.length];
+            colorIndex++;
+            return c;
+          },
+          rotateRatio: 0.25,
+          rotationSteps: 2,
+          minRotation: -Math.PI / 2,
+          maxRotation: 0,
+          backgroundColor: bgColor,
+          shrinkToFit: true,
+          drawOutOfBound: false,
+          hover: (item, dimension, event) => {
+            if (item && dimension) {
+              const wrapperRect = ui.canvasWrapper.getBoundingClientRect();
+              const x = event.clientX - wrapperRect.left;
+              const y = event.clientY - wrapperRect.top - 10;
+              ui.tooltip.textContent = `${item[0]} : ${item[1]} occurrence${item[1] > 1 ? 's' : ''}`;
+              ui.tooltip.style.left = `${x}px`;
+              ui.tooltip.style.top = `${y}px`;
+              ui.tooltip.classList.remove('hidden');
+              ui.canvas.style.cursor = 'pointer';
+            } else {
+              ui.tooltip.classList.add('hidden');
+              ui.canvas.style.cursor = 'default';
+            }
+          },
+        });
+      }
+
+      function renderTopWordsBadges() {
+        const top15 = state.wordFrequencies.slice(0, 15);
+        if (top15.length === 0) {
+          ui.topWordsCard.classList.add('hidden');
+          return;
+        }
+
+        ui.topWordsCard.classList.remove('hidden');
+        ui.topWordsList.innerHTML = top15
+          .map(([word, count], idx) => {
+            const isTop3 = idx < 3;
+            const badgeStyle = isTop3
+              ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800 hover:bg-red-50 dark:hover:bg-red-950/60 hover:text-red-700 dark:hover:text-red-300 hover:border-red-200 dark:hover:border-red-800'
+              : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-red-50 dark:hover:bg-red-950/60 hover:text-red-700 dark:hover:text-red-300 hover:border-red-200 dark:hover:border-red-800';
+            return `
+              <button
+                type="button"
+                data-ignore-word="${word}"
+                title="Cliquer pour exclure '${word}'"
+                class="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition ${badgeStyle}"
+              >
+                <span class="font-semibold">${word}</span>
+                <span class="px-1.5 py-0.5 rounded-full bg-white/90 dark:bg-slate-900/90 text-[11px] font-bold text-slate-600 dark:text-slate-400 group-hover:text-red-600 dark:group-hover:text-red-400">${count}</span>
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      // Cliquer sur un badge du Top 15 l'ajoute instantanément aux exclusions
+      ui.topWordsList.addEventListener('click', e => {
+        const btn = e.target.closest('[data-ignore-word]');
+        if (!btn) return;
+        const wordToIgnore = btn.getAttribute('data-ignore-word');
+        const current = ui.customStopwords.value.trim();
+        ui.customStopwords.value = current ? `${current}, ${wordToIgnore}` : wordToIgnore;
+        recomputeAndRender();
+      });
+
+      function recomputeAndRender() {
+        clearError();
+        state.wordFrequencies = computeWordFrequencies(state.rawTweets);
+        ui.profileStats.textContent = `${state.rawTweets.length} tweet${state.rawTweets.length > 1 ? 's' : ''} analysé${state.rawTweets.length > 1 ? 's' : ''} · ${state.totalRetainedWords} mots retenus (${state.wordFrequencies.length} uniques)`;
+        renderTopWordsBadges();
+        drawWordCloud();
+      }
+
+      function applyUserProfileToUI(user) {
+        const avatarUrl = user.avatar_url
+          ? String(user.avatar_url).replace(/_(normal|bigger|mini|\d+x\d+)(\.\w+)(\?.*)?$/, '_200x200$2')
+          : 'https://placehold.co/96x96/e2e8f0/475569?text=X';
+        ui.profileAvatar.src = avatarUrl;
+        ui.profileName.textContent = user.name || user.screen_name;
+        ui.profileLink.textContent = `@${user.screen_name}`;
+        ui.profileLink.href = `https://x.com/${user.screen_name}`;
+        ui.profileCard.classList.remove('hidden');
+      }
+
+      // =========================================================================
+      // 7. SOUMISSION DU FORMULAIRE & EXPORT EN PNG
+      // =========================================================================
+      ui.form.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (state.isFetching) return;
+
+        const handle = parseHandle(ui.handleInput.value);
+        if (!/^[A-Za-z0-9_]{1,15}$/.test(handle)) {
+          showError('Veuillez saisir un pseudo X/Twitter valide (1 à 15 caractères alphanumériques ou _).');
+          return;
+        }
+
+        clearError();
+        const targetTweets = Number(ui.tweetSlider.value);
+        const includeReplies = ui.optReplies.checked;
+        const excludeRetweets = ui.optExcludeRt.checked;
+        const cacheKey = `${handle.toLowerCase()}:${targetTweets}:${includeReplies ? 1 : 0}:${excludeRetweets ? 1 : 0}`;
+
+        // Vérification du cache (mémoire / sessionStorage)
+        const cached = getCachedResult(cacheKey);
+        if (cached) {
+          state.user = cached.user;
+          state.rawTweets = cached.tweets;
+          applyUserProfileToUI(cached.user);
+          recomputeAndRender();
+          ui.statusBox.classList.add('hidden');
+          return;
+        }
+
+        state.isFetching = true;
+        ui.submitBtn.disabled = true;
+        ui.tooltip.classList.add('hidden');
+
+        try {
+          const user = await loadUserProfile(handle);
+          state.user = user;
+          applyUserProfileToUI(user);
+
+          const tweets = await collectUserTweets(user, targetTweets, includeReplies, excludeRetweets);
+
+          if (tweets.length === 0) {
+            throw new Error(`Aucun tweet public correspondant à vos filtres n'a été trouvé pour @${user.screen_name}.`);
+          }
+
+          state.rawTweets = tweets;
+          setCachedResult(cacheKey, { user, tweets });
+          setProgress(100, `Terminé ! ${tweets.length} tweets analysés.`);
+
+          recomputeAndRender();
+
+          setTimeout(() => {
+            if (!state.isFetching) ui.statusBox.classList.add('hidden');
+          }, 2200);
+        } catch (err) {
+          showError(err.message || 'Une erreur inattendue est survenue.');
+          ui.statusBox.classList.add('hidden');
+        } finally {
+          state.isFetching = false;
+          ui.submitBtn.disabled = false;
+        }
+      });
+
+      // Exporter le canvas en PNG haute qualité
+      ui.downloadBtn.addEventListener('click', () => {
+        if (!state.wordFrequencies.length) return;
+        const link = document.createElement('a');
+        const userName = state.user?.screen_name || 'twitter';
+        link.download = `nuage-mots-${userName}.png`;
+        link.href = ui.canvas.toDataURL('image/png', 1.0);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      });
+
+      // Redessiner proprement lors du redimensionnement de la fenêtre
+      let resizeTimeout;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(() => {
+          if (state.wordFrequencies.length > 0 && !ui.canvasWrapper.classList.contains('hidden')) {
+            drawWordCloud();
+          }
+        }, 250);
+      });
+    })();
+  </script>
+</body>
+</html>
